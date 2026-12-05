@@ -15,6 +15,7 @@ import { LoadingRow } from "./loading-row";
 import { getItemPadding } from "./constants";
 import { CreateInput } from "./create-input";
 import { RenameInput } from "./rename-input";
+import { useEditor } from "@/features/editor/hooks/use-editor";
 
 export const Tree = ({
   item,
@@ -33,7 +34,8 @@ export const Tree = ({
   const deleteFile = useDeleteFile();
   const createFile = useCreateFile();
   const createFolder = useCreateFolder();
-  
+
+  const { openFile, closeTab, activeTabId } = useEditor(projectId);
 
   const folderContents = useFolderContents({
     projectId,
@@ -45,7 +47,7 @@ export const Tree = ({
     setCreating(null); // note : possible due to react compare with snapshot not actual variable!
     if (creating === "file") {
       createFile({ projectId, name, content: "", parentId: item._id });
-    } else {
+    } else if (creating === "folder") {
       createFolder({ projectId, parentId: item._id, name });
     }
   };
@@ -62,7 +64,9 @@ export const Tree = ({
   };
 
   if (item.type === "file") {
+    // renders when displaying the items of tree, if it's file this condition gets executed
     const filename = item.name;
+    const isActive = activeTabId === item._id;
 
     if (isRenaming) {
       return (
@@ -80,13 +84,13 @@ export const Tree = ({
     return (
       <TreeItemWrapper
         item={item}
-        isActive={false}
+        isActive={isActive}
         level={level}
-        onClick={() => null}
-        onDoubleClick={() => null}
+        onClick={() => openFile(item._id, { pinned: false })}
+        onDoubleClick={() => openFile(item._id, { pinned: true })}
         onRename={() => setIsRenaming(true)}
         onDelete={() => {
-          // close tab
+          closeTab(item._id);
           deleteFile({ id: item._id });
         }}
       >
@@ -113,6 +117,7 @@ export const Tree = ({
   );
 
   if (creating) {
+    // inside folder if creating something then
     return (
       <>
         {/* 1. The folder row itself (still clickable to toggle) */}
@@ -150,6 +155,7 @@ export const Tree = ({
   }
 
   if (isRenaming) {
+    // inside folder, if renaming anything, (folder, file)
     return (
       <>
         <RenameInput
@@ -189,7 +195,7 @@ export const Tree = ({
         onDoubleClick={() => {}}
         onRename={() => setIsRenaming(true)}
         onDelete={() => {
-          // TODO: close tab
+          // this is folder, don't need closeTab here. files has tab not folders
           deleteFile({ id: item._id });
         }}
         onCreateFile={() => startCreating("file")}

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { verifyAuth } from "./auth";
-import { Id } from "./_generated/dataModel";
+import { Doc, Id } from "./_generated/dataModel";
 
 // this is the controller
 export const getFiles = query({
@@ -51,6 +51,46 @@ export const getFile = query({
     }
 
     return file;
+  },
+});
+
+export const getFilePath = query({
+  args: { id: v.id("files") },
+  handler: async (ctx, args) => {
+    const identity = await verifyAuth(ctx);
+    const file = await ctx.db.get("files", args.id);
+
+    if (!file) {
+      throw new Error("File not found!");
+    }
+    const project = await ctx.db.get("projects", file.projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+    if (project.ownerId !== identity.subject) {
+      throw new Error("Unauthorized to access this project");
+    }
+
+    // seed path with the file we already fetched at the starting of this handler
+    const path: { _id: string; name: string }[] = [
+      { _id: file._id, name: file.name },
+    ];
+    // start the loop directly at file.parentId
+    let currentId: Id<"files"> | undefined = file.parentId;
+    // loop guard, if parent point to itself or an ancestor. tracking visited Id in set prevents infinite loops
+    const visited = new Set<Id<"files">>([file._id]);
+
+    while (currentId && !visited.has(currentId)) {
+      visited.add(currentId);
+      const parent = (await ctx.db.get("files", currentId)) as
+        | Doc<"files">
+        | undefined;
+
+      if (!parent) break;
+      path.unshift({ _id: parent._id, name: parent.name });
+      currentId = parent.parentId;
+    }
+    return path;
   },
 });
 
@@ -279,7 +319,7 @@ export const deleteFile = mutation({
           await deleteRecursively(child._id);
         }
       }
-      
+
       // delete storage file if it exists
       if (item.storageId) {
         await ctx.storage.delete(item.storageId);

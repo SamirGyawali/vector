@@ -20,7 +20,7 @@ import { LoadingRow } from "./loading-row";
 import { Tree } from "./tree";
 
 export const FileExplorer = ({ projectId }: { projectId: Id<"projects"> }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
   const [collapseKey, setCollapseKey] = useState(0);
   const [creating, setCreating] = useState<"file" | "folder" | null>(null);
 
@@ -64,7 +64,7 @@ export const FileExplorer = ({ projectId }: { projectId: Id<"projects"> }) => {
           <div
             className={cn(
               `opacity-0 transition-none duration-0 flex items-center gap-0.5 shrink-0`,
-              isOpen && "group-hover/project:opacity-100",
+              isOpen && "opacity-100",
             )}
           >
             <Button
@@ -75,7 +75,7 @@ export const FileExplorer = ({ projectId }: { projectId: Id<"projects"> }) => {
                 setCreating("file");
               }}
               variant="highlight"
-              size="icon-xs"
+              size="icon-sm"
             >
               <FilePlusCornerIcon />
             </Button>
@@ -88,7 +88,7 @@ export const FileExplorer = ({ projectId }: { projectId: Id<"projects"> }) => {
                 setCreating("folder");
               }}
               variant="highlight"
-              size="icon-xs"
+              size="icon-sm"
             >
               <FolderPlusIcon />
             </Button>
@@ -100,7 +100,7 @@ export const FileExplorer = ({ projectId }: { projectId: Id<"projects"> }) => {
                 setCollapseKey((prev) => prev + 1);
               }}
               variant="highlight"
-              size="icon-xs"
+              size="icon-sm"
             >
               <CopyMinusIcon />
             </Button>

@@ -10,6 +10,14 @@ const sortItems = (items: Doc<"files">[]): Doc<"files">[] => {
   });
 };
 
+export const useFile = (fileId: Id<"files"> | null) => {
+  return useQuery(api.files.getFile, fileId ? { id: fileId } : "skip");
+};
+
+export const useFilePath = (fileId: Id<"files"> | null | undefined) => {
+  return useQuery(api.files.getFilePath, fileId ? { id: fileId } : "skip");
+};
+
 export const useCreateFile = () => {
   return useMutation(api.files.createFile).withOptimisticUpdate(
     (localStore, args) => {
